@@ -1,0 +1,40 @@
+import { create } from 'zustand'
+import type { LayerId } from '../model/spec'
+import type { QualityMode } from './quality'
+
+export type View = 'assembled' | 'exploded' | 'switch'
+type State = {
+  view: View
+  layer: LayerId | ''
+  travel: number
+  openSwitch: boolean
+  resetCount: number
+  keycapFocus: boolean
+  scrollStudy: boolean
+  scrollProgress: number
+  quality: QualityMode
+  setView: (view: View) => void
+  setLayer: (layer: State['layer']) => void
+  setTravel: (travel: number) => void
+  setOpenSwitch: (openSwitch: boolean) => void
+  resetCamera: () => void
+  setKeycapFocus: (keycapFocus: boolean) => void
+  setScrollStudy: (scrollStudy: boolean) => void
+  setScrollProgress: (scrollProgress: number) => void
+  setQuality: (quality: QualityMode) => void
+}
+
+export const useViewer = create<State>(set => ({
+  view: 'assembled', layer: '', travel: 0, openSwitch: true, resetCount: 0,
+  keycapFocus: false, scrollStudy: false, scrollProgress: 0, quality: 'auto',
+  setView: view => set(state => state.view === view && !state.layer && !state.scrollStudy ? state :
+    { view, layer: '', travel: 0, openSwitch: true, keycapFocus: false, scrollStudy: false }),
+  setLayer: layer => set(state => ({ layer, view: state.view === 'switch' ? 'exploded' : state.view, keycapFocus: false, scrollStudy: false })),
+  setTravel: travel => set({ travel }),
+  setOpenSwitch: openSwitch => set({ openSwitch, travel: 0 }),
+  resetCamera: () => set(state => ({ resetCount: state.resetCount + 1 })),
+  setKeycapFocus: keycapFocus => set({ keycapFocus }),
+  setScrollStudy: scrollStudy => set({ scrollStudy, scrollProgress: 0, view: 'assembled', layer: '', keycapFocus: false }),
+  setScrollProgress: scrollProgress => set(state => state.scrollStudy && state.scrollProgress !== scrollProgress ? { scrollProgress } : state),
+  setQuality: quality => set({ quality }),
+}))
