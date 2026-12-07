@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.npm-cache/
+.runtime/
+.browser/
+__pycache__/
+*.blend1
