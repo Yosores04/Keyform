@@ -1,4 +1,4 @@
-import { DirectionalLight, Mesh, OrthographicCamera, Scene, ShadowMaterial, Vector3, WebGLRenderer } from 'three'
+import { DirectionalLight, Mesh, OrthographicCamera, Scene, ShadowMaterial, TOUCH, Vector3, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { LayerId } from '../model/spec'
 import { createFrame, createFramer, layerPreset, presets } from './framing'
@@ -17,6 +17,7 @@ type Options = {
 
 export function createRuntime({ render, camera, scene, light, floor, keys, stage, invalidate, ready, lost }: Options) {
   const canvas = render.domElement
+  const wheelTarget = stage?.closest('figure') ?? canvas
   const motion = new AssemblyMotion(), quality = new QualityGovernor()
   const from = createFrame(), pose = createFrame(), goal = createFrame(), compose = createFramer()
   const exitFrom = createFrame()
@@ -28,7 +29,6 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
   controls.maxPolarAngle = Math.PI / 2 - 0.07
   controls.rotateSpeed = 0.61
   controls.zoomSpeed = 0.62
-  canvas.style.touchAction = 'pan-y'
   canvas.setAttribute('aria-label', 'Interactive 3D mechanical keyboard model')
   render.shadowMap.autoUpdate = false
   light.shadow.autoUpdate = false
@@ -42,6 +42,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
   let shot = '', shotElapsed = 0, shotDuration: number = motionSettings.cameraDuration, reset = -1
   let appliedQuality: QualityTier | '' = ''
   let input = useViewer.getState()
+  let touchY: number | undefined
   const markers = [...(stage?.querySelectorAll<HTMLButtonElement>('[data-anchor]') ?? [])]
   const markerX = new Float32Array(markers.length), markerY = new Float32Array(markers.length)
 
@@ -79,13 +80,15 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
   }
 
   const unsubscribe = useViewer.subscribe(next => {
-    if ((next.view !== input.view || next.scrollStudy !== input.scrollStudy) && !scripted) shot = ''
+    const scrollModeChanged = next.scrollStudy !== input.scrollStudy
+    if ((next.view !== input.view || scrollModeChanged) && !scripted) shot = ''
     if (stage && (next.view !== input.view || next.layer !== input.layer || next.keycapFocus !== input.keycapFocus
       || next.openSwitch !== input.openSwitch || next.resetCount !== input.resetCount)) {
       stage.dataset.stable = 'false'
       stage.dataset.hotspots = 'false'
     }
     input = next
+    if (scrollModeChanged) updateScrollInput()
     selectAssembly()
     wake()
   })
@@ -103,7 +106,40 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     else wake()
   }
   function onContextLost(event: Event) { event.preventDefault(); lost() }
-  function allowPageWheel(event: WheelEvent) { if (!event.altKey) event.stopImmediatePropagation() }
+
+  function updateScrollInput() {
+    touchY = undefined
+    canvas.style.touchAction = input.scrollStudy ? 'none' : 'pan-y'
+    controls.touches.ONE = input.scrollStudy ? null : TOUCH.ROTATE
+  }
+
+  function scrubBy(distance: number) {
+    input.setScrollProgress(unit(input.scrollProgress + distance / 520))
+  }
+
+  function onWheel(event: WheelEvent) {
+    if (event.altKey) return
+    if (input.scrollStudy || event.target === canvas) event.stopImmediatePropagation()
+    if (!input.scrollStudy || event.ctrlKey || event.metaKey) return
+    const unitSize = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+      : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1
+    if (!event.deltaY) return
+    event.preventDefault()
+    scrubBy(event.deltaY * unitSize)
+  }
+
+  function onTouchStart(event: TouchEvent) {
+    touchY = input.scrollStudy && event.touches.length === 1 ? event.touches[0].clientY : undefined
+  }
+
+  function onTouchMove(event: TouchEvent) {
+    if (touchY === undefined || event.touches.length !== 1) return
+    const nextY = event.touches[0].clientY
+    scrubBy(touchY - nextY)
+    touchY = nextY
+  }
+
+  function onTouchEnd() { touchY = undefined }
 
   function syncQuality(tier: QualityTier, width: number, height: number, resized: boolean) {
     if (tier === appliedQuality && !resized) return false
@@ -197,13 +233,18 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     }
   }
 
-  canvas.addEventListener('wheel', allowPageWheel, { capture: true, passive: true })
+  wheelTarget.addEventListener('wheel', onWheel, { capture: true, passive: false })
+  canvas.addEventListener('touchstart', onTouchStart, { passive: true })
+  canvas.addEventListener('touchmove', onTouchMove, { passive: true })
+  canvas.addEventListener('touchend', onTouchEnd)
+  canvas.addEventListener('touchcancel', onTouchEnd)
   canvas.addEventListener('webglcontextlost', onContextLost)
   canvas.addEventListener('lostpointercapture', endOrbit)
   document.addEventListener('visibilitychange', onVisibility)
   controls.addEventListener('start', startOrbit)
   controls.addEventListener('change', wake)
   controls.addEventListener('end', endOrbit)
+  updateScrollInput()
   selectAssembly()
   wake()
 
@@ -272,7 +313,11 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
       cancelAnimationFrame(readyJob)
       unsubscribe()
       controls.dispose()
-      canvas.removeEventListener('wheel', allowPageWheel, true)
+      wheelTarget.removeEventListener('wheel', onWheel, true)
+      canvas.removeEventListener('touchstart', onTouchStart)
+      canvas.removeEventListener('touchmove', onTouchMove)
+      canvas.removeEventListener('touchend', onTouchEnd)
+      canvas.removeEventListener('touchcancel', onTouchEnd)
       canvas.removeEventListener('webglcontextlost', onContextLost)
       canvas.removeEventListener('lostpointercapture', endOrbit)
       document.removeEventListener('visibilitychange', onVisibility)

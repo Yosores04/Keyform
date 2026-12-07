@@ -3,7 +3,6 @@ import { layers, spec, type LayerId } from './model/spec'
 import { TechnicalPlan } from './viewer/TechnicalPlan'
 import { useViewer } from './viewer/store'
 import type { QualityMode } from './viewer/quality'
-import { useScrollStudy } from './viewer/useScrollStudy'
 
 const Scene = lazy(() => import('./viewer/Scene'))
 const components = Object.entries(layers) as [LayerId, (typeof layers)[LayerId]][]
@@ -41,6 +40,15 @@ class ViewerBoundary extends Component<{ children: ReactNode; lost: () => void }
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch() { this.props.lost() }
   render() { return this.state.failed ? <TechnicalPlan /> : this.props.children }
+}
+
+function AssemblyScrubber() {
+  const percent = useViewer(state => Math.round(state.scrollProgress * 100))
+  return <label className="sequence-control mono">
+    <span>Scroll or swipe here</span>
+    <input aria-label="Assembly progress" aria-valuetext={`${percent}% exploded`} type="range" min="0" max="100" value={percent}
+      onChange={event => useViewer.getState().setScrollProgress(event.currentTarget.valueAsNumber / 100)} />
+  </label>
 }
 
 function Stage({ reduced }: { reduced: boolean }) {
@@ -87,7 +95,7 @@ function Stage({ reduced }: { reduced: boolean }) {
         {scrollStudy && <div className="scroll-progress" aria-hidden="true"><i /></div>}
       </>}
       {available && <div className="stage-bottom">
-        <span className="mono orbit-hint"><Icon name="orbit" size={15} /> <span>Drag to rotate<span className="orbit-zoom"> · Pinch or Alt + scroll to zoom</span></span></span>
+        {scrollStudy ? <AssemblyScrubber /> : <span className="mono orbit-hint"><Icon name="orbit" size={15} /> <span>Drag to rotate<span className="orbit-zoom"> · Pinch or Alt + scroll to zoom</span></span></span>}
         <button className="reset" type="button" onClick={resetCamera} title="Reset camera" aria-label="Reset camera"><Icon name="reset" /></button>
       </div>}
     </div>
@@ -137,8 +145,6 @@ export function App() {
   const view = useViewer(state => state.view)
   const selected = useViewer(state => state.layer)
   const scrollStudy = useViewer(state => state.scrollStudy)
-  const rail = useRef<HTMLDivElement>(null)
-  useScrollStudy(rail, scrollStudy)
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -168,7 +174,6 @@ export function App() {
     </header>
 
     <main className="wrap">
-      <div ref={rail} className={`scroll-rail${scrollStudy ? ' is-active' : ''}`}>
       <section className="intro" aria-labelledby="intro-title">
         <div className="hero-copy">
           <p className="eyebrow mono"><span />A study in mechanical design</p>
@@ -179,7 +184,6 @@ export function App() {
         </div>
         <Stage reduced={reduced} />
       </section>
-      </div>
 
       <dl className="spec-strip" aria-label="Keyboard specifications">
         <div><dt className="mono">Form factor</dt><dd>75<span>%</span></dd></div>

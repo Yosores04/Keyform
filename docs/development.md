@@ -11,7 +11,7 @@ npm test
 npm run build
 ```
 
-The viewer opens on the assembled keyboard. Drag to orbit, or drag sideways on a touchscreen. Pinch or use **Alt + scroll** to zoom. Ordinary wheel gestures scroll the page. Use **Assembled** and **Exploded** to play the transition, or enable **Scroll sequence** and scroll in either direction to scrub it. The numbered hotspots, component picker, and index open the same inspection views. The keycap inspection can zoom in on the F key.
+The viewer opens on the assembled keyboard. Drag to orbit, or drag sideways on a touchscreen. Pinch or use **Alt + scroll** to zoom. Use **Assembled** and **Exploded** to play the transition, or enable **Scroll sequence** to scrub it by scrolling over the viewer or swiping over the model. The Assembly progress slider supports keyboard input. The page scrolls normally outside the viewer. The numbered hotspots, component picker, and index open the same inspection views. The keycap inspection can zoom in on the F key.
 
 **Switch** opens the macro model. In **Travel**, the slider moves the stem and compresses the coil through an illustrated 4 mm stroke, with actuation indicated from 2 mm. Those two values are representative of a linear MX2A Red. [CHERRY MX2A Red specification](https://www.cherry.de/en-us/product/mx2a-red)
 
@@ -19,7 +19,7 @@ The viewer opens on the assembled keyboard. Drag to orbit, or drag sideways on a
 
 ## Motion and rendering
 
-- [`motion.ts`](../src/viewer/motion.ts) defines the 2.9-second button transition, scroll damping, and each layer’s stagger window. The controller evaluates absolute positions from the assembly coordinates and exploded offsets in [`spec.json`](../src/model/spec.json). Reversal starts from the current progress. ScrollTrigger supplies the same controller with a normalized target from the optional scroll sequence.
+- [`motion.ts`](../src/viewer/motion.ts) defines the 2.9-second button transition, scroll damping, and each layer’s stagger window. The controller evaluates absolute positions from the assembly coordinates and exploded offsets in [`spec.json`](../src/model/spec.json). Reversal starts from the current progress. Viewer-scoped wheel, touch, and slider input supply the same controller with a normalized target.
 - [`framing.ts`](../src/viewer/framing.ts) specifies camera headings and framing margins. The rig projects component bounds onto the orthographic camera and blends target, orientation, and scale. It yields to pointer gestures. The macro return pulls back before revealing the full keyboard.
 - [`runtime.ts`](../src/viewer/runtime.ts) coordinates the model, camera, input, and quality in one on-demand render loop. The shadow map refreshes when casters move or quality changes. Orbit reuses the map. [`quality.ts`](../src/viewer/quality.ts) defines hysteresis, shadow resolutions, and pixel-density caps.
 - The browser uses procedural geometry with lower tessellation and fewer draw calls for repeated overview parts. Small enclosed details are culled in overview when appropriate. Inspection restores the relevant groups, and the detailed switch is constructed on first use. Keycap legends share an atlas. The downloadable GLBs still carry the full indexed assembly and macro meshes.
@@ -48,5 +48,4 @@ Both generators read [`src/model/spec.json`](../src/model/spec.json) for the lay
 
 - The models show how the assembly fits together. PCB routing, switch contacts, and case hardware are simplified. The model omits the connector cutout, production tolerances, and force-curve simulation.
 - The switch demonstration shows illustrated travel. Profile and sound comparisons and the full configurator remain outside this refinement.
-- Native scrolling drives the optional ScrollTrigger study. Lenis remains installed for future sections that need it. The pinned study adds space only while enabled.
 - Physical-device performance remains unmeasured. The audit uses Chrome’s software renderer to compare the two builds under the same conditions.

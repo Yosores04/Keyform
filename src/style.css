@@ -44,8 +44,6 @@ figure, dl, dd { margin: 0; }
 .index-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .intro { padding-top: 38px; display: grid; grid-template-columns: minmax(340px, 0.83fr) minmax(0, 1.92fr); gap: clamp(26px, 3.5vw, 62px); align-items: center; }
-.scroll-rail.is-active { padding-bottom: clamp(420px, 75svh, 800px); overflow-anchor: none; }
-.scroll-rail.is-active .intro { position: sticky; top: var(--scroll-inset, 12px); z-index: 3; background: var(--paper); }
 .hero-copy { padding: 0 0 14px; }
 .eyebrow { color: var(--ink); display: flex; align-items: center; gap: 11px; margin: 0 0 23px; }
 .eyebrow span { width: 22px; height: 1px; background: var(--rose); }
@@ -76,6 +74,8 @@ h1 em { color: #713d55; font-weight: 400; }
 .quality-control { pointer-events: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .quality-control select { padding: 4px 4px 4px 5px; border: 1px solid var(--line); background: var(--soft-blush); text-transform: uppercase; }
 .orbit-hint { display: flex; align-items: center; gap: 8px; letter-spacing: 0.05em; }
+.sequence-control { display: flex; align-items: center; gap: 9px; color: var(--muted); }
+.sequence-control input { width: clamp(62px, 12vw, 140px); height: 30px; margin: 0; accent-color: var(--ink); pointer-events: auto; }
 .reset { display: grid; place-items: center; background: var(--soft-blush); border: 1px solid var(--line); width: 42px; min-height: 42px; pointer-events: auto; }
 .reset:hover { background: var(--paper); }
 .stage-loading { position: absolute; inset: 44% 0 auto; text-align: center; }

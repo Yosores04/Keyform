@@ -12,7 +12,7 @@ The switch housings alone submitted 313,308 triangles in the color pass. Stems a
 - Repeated switch submeshes are combined by material and remain instanced. The keyboard uses lower tessellation at overview distances and skips enclosed geometry in the assembled view. Low quality skips the smallest switch details in the exploded overview. Inspecting the relevant part restores them. The single keycap and standalone macro use detailed geometry.
 - Orbit reuses the directional shadow map. Assembly motion, macro actuation, and tier changes invalidate it. The new filter uses the renderer’s PCF implementation. Small fasteners, contacts, and gaskets stay out of the shadow pass. A compact atlas preserves all distinct legends.
 - Auto starts at Medium. Sustained slow frames lower quality, a longer run of fast frames raises it, and a cooldown prevents oscillation. The tier caps pixel density at 0.85, 1.20, or 1.65 and uses a 512, 1024, or 1536-pixel shadow map. Manual modes bypass automatic changes.
-- The macro is loaded on first request and reused while the viewer is mounted. Geometry, instances, materials, textures, input listeners, and the scroll trigger are cleaned up with their owners. The procedural legend atlas needs no separate texture request. The GLB pipeline retains Draco and GPU instancing where applicable.
+- The macro is loaded on first request and reused while the viewer is mounted. Geometry, instances, materials, textures, and input listeners are cleaned up with their owners. The procedural legend atlas needs no separate texture request. The GLB pipeline retains Draco and GPU instancing where applicable.
 
 ## Measurement method
 
@@ -39,4 +39,4 @@ The desktop explosion submitted 74% fewer triangles. The settled scene submitted
 | Keyboard GLB | 334,640 B | 334,636 B |
 | Macro switch GLB | 41,696 B | 41,696 B |
 
-Initial transfer increased by about 4.9 kB. ScrollTrigger and the macro chunk load on first use. The downloadable GLBs are outside the initial resource measurement. Vite still reports a size warning for the lazy 3D bundle, which is about 271 kB gzipped.
+Initial transfer increased by about 4.9 kB. The measured build loaded the original scroll sequence and the macro chunk on first use. The downloadable GLBs are outside the initial resource measurement. Vite reported a size warning for the lazy 3D bundle, which was about 271 kB gzipped in this run.
