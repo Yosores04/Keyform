@@ -1,0 +1,46 @@
+{
+  "pitch": 19.05,
+  "deckUnits": 16.25,
+  "rowCenters": [-49.325, -26.675, -7.625, 11.425, 30.475, 49.525],
+  "case": { "width": 329, "depth": 137, "radius": 7, "rimHeight": 19.2, "pocketWidth": 321, "pocketDepth": 132.8, "pocketHeight": 6.15 },
+  "plate": { "width": 317, "depth": 125, "thickness": 1.5, "cutout": 14 },
+  "pcb": { "width": 316, "depth": 124, "thickness": 1.6 },
+  "cap": { "depth": 18.05, "gap": 0.9, "dish": 0.62, "wall": 1.25 },
+  "switch": { "travel": 4, "actuation": 2 },
+  "encoder": { "z": -49.325, "knobDiameter": 17.4, "cutout": 13.1 },
+  "assembly": {
+    "bottom-case": 0, "acoustic-foam": 3.35, "pcb": 7, "gaskets": 10.55,
+    "mounting-plate": 12.1, "stabilizers": 13.6, "switch-housings": 8.6,
+    "switch-springs": 8.6, "switch-stems": 8.6, "top-case": 9,
+    "rotary-encoder": 8.6, "rotary-knob": 19.4, "keycaps": 19
+  },
+  "explode": {
+    "bottom-case": 0, "acoustic-foam": 11, "pcb": 24, "gaskets": 38,
+    "mounting-plate": 54, "stabilizers": 67, "switch-housings": 68,
+    "switch-springs": 68, "switch-stems": 68, "top-case": 91,
+    "rotary-encoder": 68, "rotary-knob": 108, "keycaps": 108
+  },
+  "profiles": [
+    { "height": 10.8, "slope": -0.09, "inset": 2.45 },
+    { "height": 10.8, "slope": -0.09, "inset": 2.45 },
+    { "height": 9.45, "slope": -0.03, "inset": 2.5 },
+    { "height": 8.65, "slope": 0.075, "inset": 2.55 },
+    { "height": 9.25, "slope": 0.16, "inset": 2.5 },
+    { "height": 10.1, "slope": 0.22, "inset": 2.45 }
+  ],
+  "colors": {
+    "alpha": "#f5dbe1", "modifier": "#292b2d", "arrow": "#36383b", "accent": "#22e3a2",
+    "caseTop": "#e8b8c3", "caseBottom": "#cb949f", "plate": "#bfbfc2", "pcb": "#292b2d",
+    "foam": "#333235", "gasket": "#49474a", "housingTop": "#d8cbbb", "housingBase": "#4b5350",
+    "stem": "#b97754", "steel": "#c5c9c3", "copper": "#ba8756", "knob": "#22e3a2",
+    "darkLegend": "#292b2d", "lightLegend": "#f5dbe1"
+  },
+  "rows": [
+    [["Esc",1,"accent"],["F1",1,"modifier",null,1.5],["F2"],["F3"],["F4"],["F5",1,"alpha",null,5.75],["F6"],["F7"],["F8"],["F9",1,"modifier",null,10],["F10"],["F11"],["F12"],["Del",1,"modifier"]],
+    [["`",1,"modifier","~"],["1",1,null,"!"],["2",1,null,"@"],["3",1,null,"#"],["4",1,null,"$"],["5",1,null,"%"],["6",1,null,"^"],["7",1,null,"&"],["8",1,null,"*"],["9",1,null,"("],["0",1,null,")"],["-",1,null,"_"],["=",1,null,"+"],["Backspace",2,"modifier"],["Home",1,"modifier",null,15.25]],
+    [["Tab",1.5,"modifier"],["Q"],["W"],["E"],["R"],["T"],["Y"],["U"],["I"],["O"],["P"],["[",1,null,"{"],["]",1,null,"}"],["\\",1.5,"alpha","|"],["Pg Up",1,"modifier",null,15.25]],
+    [["Caps",1.75,"modifier"],["A"],["S"],["D"],["F"],["G"],["H"],["J"],["K"],["L"],[";",1,null,":"],["'",1,null,"\""],["Enter",2.25,"accent"],["Pg Dn",1,"modifier",null,15.25]],
+    [["Shift",2.25,"modifier"],["Z"],["X"],["C"],["V"],["B"],["N"],["M"],[",",1,null,"<"],[".",1,null,">"],["/",1,null,"?"],["Shift",1.75,"modifier"],["↑",1,"arrow"],["End",1,"modifier",null,15.25]],
+    [["Ctrl",1.25,"modifier"],["Win",1.25,"modifier"],["Alt",1.25,"modifier"],["",6.25],["Alt",1,"modifier"],["Fn",1,"modifier"],["←",1,"arrow"],["↓",1,"arrow"],["→",1,"arrow"]]
+  ]
+}
