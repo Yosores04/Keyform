@@ -2,6 +2,8 @@
 
 > An interactive exploration of mechanical keyboards through 3D visualization, creative coding, and digital craftsmanship.
 
+[View the live site](https://yosores04.github.io/Keyform/)
+
 ## Overview
 
 **KEYFORM** is an interactive web experience dedicated to exploring the anatomy, engineering, and craftsmanship behind mechanical keyboards.
