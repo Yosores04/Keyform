@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/model.test.ts tests/viewer.test.ts"
+    "test": "tsx --test tests/model.test.ts tests/viewer.test.ts tests/switch-lab.test.ts"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
