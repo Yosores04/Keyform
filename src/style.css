@@ -108,6 +108,7 @@ h1 em { color: #713d55; font-weight: 400; }
 .travel { display: flex; align-items: center; gap: 12px; }
 .travel input { width: clamp(60px, 12vw, 150px); accent-color: var(--ink); }
 .lab-toolbar { flex-wrap: wrap; gap: 6px 16px; padding-block: 9px; }
+.lab-page { padding-bottom: clamp(34px, 5vw, 76px); }
 .lab-swatch { width: 8px; height: 8px; border-radius: 50%; }
 .lab-travel { width: 100%; padding: 5px 0 2px; }
 .lab-travel input { flex: 1; width: auto; min-width: 55px; }

@@ -136,6 +136,7 @@ export function App() {
   const view = useViewer(state => state.view)
   const selected = useViewer(state => state.layer)
   const scrollStudy = useViewer(state => state.scrollStudy)
+  const inLab = view === 'switch'
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -159,47 +160,56 @@ export function App() {
       <nav aria-label="Main navigation">
         <button type="button" aria-current={view === 'assembled' && !selected && !scrollStudy ? 'page' : undefined} onClick={() => showView('assembled', true)}>Overview</button>
         <button type="button" aria-current={view === 'exploded' || scrollStudy ? 'page' : undefined} onClick={() => showView('exploded', true)}>Assembly</button>
-        <button type="button" aria-label="Switch Lab" aria-current={view === 'switch' ? 'page' : undefined} onClick={() => showView('switch', true)}>
+        <button type="button" aria-label="Switch Lab" aria-current={inLab ? 'page' : undefined} onClick={() => showView('switch', false)}>
           <span className="nav-lab-full">Switch Lab</span><span className="nav-lab-short" aria-hidden="true">Lab</span>
         </button>
       </nav>
-      <a className="index-link mono" href="#components">Component index <Icon name="down" size={13} /></a>
+      {inLab
+        ? <a className="index-link mono" href="#overview" onClick={() => showView('assembled', false)}>Back to keyboard</a>
+        : <a className="index-link mono" href="#components">Component index <Icon name="down" size={13} /></a>}
     </header>
 
-    <main className="wrap">
+    <main className={inLab ? 'wrap lab-page' : 'wrap'}>
       <section className="intro" aria-labelledby="intro-title">
         <div className="hero-copy">
-          <p className="eyebrow mono"><span />A study in mechanical design</p>
-          <h1 id="intro-title"><span>The anatomy</span><span>of a <em>keystroke.</em></span></h1>
-          <p className="intro-description">A mechanical keyboard in three dimensions. Take the KEYFORM 75 apart to see what happens beneath your fingertips.</p>
-          <button className="primary" type="button" onClick={() => showView('exploded', true)}>Explore the assembly <Icon name="arrow" size={18} /></button>
-          <dl className="model-reference mono"><div><dt>Model</dt><dd>KF–75</dd></div><div><dt>Finish</dt><dd>Blush / Charcoal</dd></div></dl>
+          {inLab ? <>
+            <h1 id="intro-title">Switch <em>Lab.</em></h1>
+            <p className="intro-description">Compare linear, tactile, and clicky switches. Take each one apart, then use Travel to see when its contacts close.</p>
+          </> : <>
+            <p className="eyebrow mono"><span />A study in mechanical design</p>
+            <h1 id="intro-title"><span>The anatomy</span><span>of a <em>keystroke.</em></span></h1>
+            <p className="intro-description">A mechanical keyboard in three dimensions. Take the KEYFORM 75 apart to see what happens beneath your fingertips.</p>
+            <button className="primary" type="button" onClick={() => showView('exploded', true)}>Explore the assembly <Icon name="arrow" size={18} /></button>
+            <dl className="model-reference mono"><div><dt>Model</dt><dd>KF–75</dd></div><div><dt>Finish</dt><dd>Blush / Charcoal</dd></div></dl>
+          </>}
         </div>
         <Stage reduced={reduced} />
       </section>
 
-      <dl className="spec-strip" aria-label="Keyboard specifications">
-        <div><dt className="mono">Form factor</dt><dd>75<span>%</span></dd></div>
-        <div><dt className="mono">Switches</dt><dd>81 <span>+ rotary dial</span></dd></div>
-        <div><dt className="mono">Mount</dt><dd>Gasket</dd></div>
-        <div><dt className="mono">Chassis</dt><dd>329 × 137 <span>mm</span></dd></div>
-      </dl>
+      {!inLab && <>
+        <dl className="spec-strip" aria-label="Keyboard specifications">
+          <div><dt className="mono">Form factor</dt><dd>75<span>%</span></dd></div>
+          <div><dt className="mono">Switches</dt><dd>81 <span>+ rotary dial</span></dd></div>
+          <div><dt className="mono">Mount</dt><dd>Gasket</dd></div>
+          <div><dt className="mono">Chassis</dt><dd>329 × 137 <span>mm</span></dd></div>
+        </dl>
 
-      <section className="component-section" id="components" aria-labelledby="components-title">
-        <div className="section-intro">
-          <h2 id="components-title">Under the keycaps.</h2>
-          <p>Select a part to isolate it in the 3D viewer.</p>
-        </div>
-        <ul className="component-list">
-          {components.map(([id, part]) => <li key={id}>
-            <button onClick={() => isolate(id)} type="button" aria-pressed={selected === id}>
-              <span className="mono component-number">{partNumber(id)}</span><span className="component-name">{part.name}</span><span className="component-detail">{part.detail}</span><Icon name="arrow" />
-            </button>
-          </li>)}
-        </ul>
-      </section>
+        <section className="component-section" id="components" aria-labelledby="components-title">
+          <div className="section-intro">
+            <h2 id="components-title">Under the keycaps.</h2>
+            <p>Select a part to isolate it in the 3D viewer.</p>
+          </div>
+          <ul className="component-list">
+            {components.map(([id, part]) => <li key={id}>
+              <button onClick={() => isolate(id)} type="button" aria-pressed={selected === id}>
+                <span className="mono component-number">{partNumber(id)}</span><span className="component-name">{part.name}</span><span className="component-detail">{part.detail}</span><Icon name="arrow" />
+              </button>
+            </li>)}
+          </ul>
+        </section>
+      </>}
     </main>
 
-    <footer className="site-footer wrap"><a className="brand" href="#overview"><Mark /><span>KEYFORM</span></a><span className="mono">The anatomy of a keystroke</span></footer>
+    <footer className="site-footer wrap"><a className="brand" href="#overview" onClick={() => showView('assembled', false)}><Mark /><span>KEYFORM</span></a><span className="mono">The anatomy of a keystroke</span></footer>
   </>
 }
