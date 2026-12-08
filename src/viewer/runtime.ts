@@ -63,7 +63,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     stage?.setAttribute('data-macro-loading', 'true')
     import('./macroModel').then(({ makeMacroModel }) => {
       if (disposed) return
-      macro = makeMacroModel(input.openSwitch)
+      macro = makeMacroModel(input.openSwitch, input.switchKind)
       macro.model.visible = false
       scene.add(macro.model)
       loading = false
@@ -266,7 +266,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
         macroActive = wantsMacro
       }
       const progress = macroActive ? motion.progress : motion.step(dt, snap)
-      const macroFrame = macroActive ? macro!.step(dt, input.openSwitch, input.travel, snap) : undefined
+      const macroFrame = macroActive ? macro!.step(dt, input.openSwitch, input.travel, snap, input.switchKind) : undefined
       const mask = `${macroActive}/${input.layer}/${input.keycapFocus}/${quality.tier}`
       const modelChanged = mask !== lastMask || progress !== lastProgress || !!macroFrame?.changed
       if (modelChanged) {

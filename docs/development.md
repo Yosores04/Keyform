@@ -13,7 +13,7 @@ npm run build
 
 The viewer opens on the assembled keyboard. Drag to orbit, or drag sideways on a touchscreen. Pinch or use **Alt + scroll** to zoom. Use **Assembled** and **Exploded** to play the transition, or enable **Scroll sequence** to scrub it by scrolling over the viewer or swiping over the model. The Assembly progress slider supports keyboard input. The page scrolls normally outside the viewer. The numbered hotspots, component picker, and index open the same inspection views. The keycap inspection can zoom in on the F key.
 
-**Switch** opens the macro model. In **Travel**, the slider moves the stem and compresses the coil through an illustrated 4 mm stroke, with actuation indicated from 2 mm. Those two values are representative of a linear MX2A Red. [CHERRY MX2A Red specification](https://www.cherry.de/en-us/product/mx2a-red)
+**Switch Lab** compares linear, tactile, and clicky MX-style switches. **Exploded** reveals the parts and **Travel** lets you move the stem and see when the contacts close. Switch types keep the same slider position so you can compare a given displacement. The comparison table shows nominal actuation travel, force at actuation, and pressure-point force. The motion illustrates a press and release without modeling force curves or reset hysteresis. [CHERRY MX2A Red](https://www.cherry.de/en-us/product/mx2a-red) · [CHERRY MX2A Brown](https://www.cherry.de/en-us/product/mx2a-brown) · [CHERRY MX2A Blue](https://www.cherry.de/en-us/product/mx2a-blue)
 
 **Quality** defaults to Auto. Manual High, Medium, and Low settings are available in the viewer. Reduced-motion preferences remove transition easing and orbit inertia. The static technical drawing appears when the browser cannot render WebGL.
 

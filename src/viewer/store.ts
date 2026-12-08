@@ -1,11 +1,13 @@
 import { create } from 'zustand'
 import type { LayerId } from '../model/spec'
+import { switchProfiles, type SwitchKind } from '../model/switchProfiles'
 import type { QualityMode } from './quality'
 
 export type View = 'assembled' | 'exploded' | 'switch'
 type State = {
   view: View
   layer: LayerId | ''
+  switchKind: SwitchKind
   travel: number
   openSwitch: boolean
   resetCount: number
@@ -16,6 +18,7 @@ type State = {
   setView: (view: View) => void
   setLayer: (layer: State['layer']) => void
   setTravel: (travel: number) => void
+  setSwitchKind: (switchKind: SwitchKind) => void
   setOpenSwitch: (openSwitch: boolean) => void
   resetCamera: () => void
   setKeycapFocus: (keycapFocus: boolean) => void
@@ -25,13 +28,15 @@ type State = {
 }
 
 export const useViewer = create<State>(set => ({
-  view: 'assembled', layer: '', travel: 0, openSwitch: true, resetCount: 0,
+  view: 'assembled', layer: '', switchKind: 'linear', travel: 0, openSwitch: true, resetCount: 0,
   keycapFocus: false, scrollStudy: false, scrollProgress: 0, quality: 'auto',
   setView: view => set(state => state.view === view && !state.layer && !state.scrollStudy ? state :
     { view, layer: '', travel: 0, openSwitch: true, keycapFocus: false, scrollStudy: false }),
   setLayer: layer => set(state => ({ layer, view: state.view === 'switch' ? 'exploded' : state.view, keycapFocus: false, scrollStudy: false })),
-  setTravel: travel => set({ travel }),
-  setOpenSwitch: openSwitch => set({ openSwitch, travel: 0 }),
+  setTravel: travel => set(state => ({ travel: Math.max(0, Math.min(travel, switchProfiles[state.switchKind].travel)) })),
+  setSwitchKind: switchKind => set(state => switchKind === state.switchKind ? state :
+    { switchKind, travel: Math.min(state.travel, switchProfiles[switchKind].travel) }),
+  setOpenSwitch: openSwitch => set(state => state.openSwitch === openSwitch ? state : { openSwitch, travel: 0 }),
   resetCamera: () => set(state => ({ resetCount: state.resetCount + 1 })),
   setKeycapFocus: keycapFocus => set({ keycapFocus }),
   setScrollStudy: scrollStudy => set({ scrollStudy, scrollProgress: 0, view: 'assembled', layer: '', keycapFocus: false }),

@@ -1,6 +1,8 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { layers, spec, type LayerId } from './model/spec'
+import { layers, type LayerId } from './model/spec'
+import { switchProfiles } from './model/switchProfiles'
 import { TechnicalPlan } from './viewer/TechnicalPlan'
+import { SwitchLabControls, SwitchLabDetails } from './viewer/SwitchLab'
 import { useViewer } from './viewer/store'
 import type { QualityMode } from './viewer/quality'
 
@@ -56,13 +58,12 @@ function Stage({ reduced }: { reduced: boolean }) {
   const [ready, setReady] = useState(false)
   const view = useViewer(state => state.view)
   const layer = useViewer(state => state.layer)
-  const travel = useViewer(state => state.travel)
-  const isOpen = useViewer(state => state.openSwitch)
+  const kind = useViewer(state => state.switchKind)
   const scrollStudy = useViewer(state => state.scrollStudy)
   const quality = useViewer(state => state.quality)
   const keycapFocus = useViewer(state => state.keycapFocus)
   const host = useRef<HTMLDivElement>(null)
-  const { setView, setLayer, setTravel, setOpenSwitch, resetCamera, setScrollStudy, setQuality, setKeycapFocus } = useViewer.getState()
+  const { setView, setLayer, resetCamera, setScrollStudy, setQuality, setKeycapFocus } = useViewer.getState()
   const onReady = useCallback(() => setReady(true), [])
   const onLost = useCallback(() => {
     const state = useViewer.getState()
@@ -70,7 +71,8 @@ function Stage({ reduced }: { reduced: boolean }) {
     setAvailable(false)
   }, [])
   const macro = view === 'switch'
-  const stageDescription = layer ? keycapFocus ? 'F key · Home row' : layers[layer].name : macro ? 'Linear switch' : 'KEYFORM 75'
+  const fallback = macro ? <p className="stage-loading mono">WebGL unavailable · Switch specifications below</p> : <TechnicalPlan />
+  const stageDescription = layer ? keycapFocus ? 'F key · Home row' : layers[layer].name : macro ? `${switchProfiles[kind].label} switch` : 'KEYFORM 75'
   return <figure id="viewer" className="viewer" aria-label="KEYFORM model viewer">
     <div className="stage" ref={host} aria-busy={available && !ready}>
       <div className="stage-top">
@@ -79,10 +81,10 @@ function Stage({ reduced }: { reduced: boolean }) {
           <select value={quality} aria-label="Rendering quality" onChange={event => setQuality(event.currentTarget.value as QualityMode)}>
             <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
           </select>
-        </label> : <span className="mono stage-mode">Technical drawing</span>}
+        </label> : <span className="mono stage-mode">{macro ? 'Switch Lab' : 'Technical drawing'}</span>}
       </div>
       <div className="canvas-wrap" data-ready={available && ready}>
-        {available ? <ViewerBoundary lost={onLost}><Suspense fallback={null}><Scene reduced={reduced} host={host} ready={onReady} lost={onLost} /></Suspense></ViewerBoundary> : <TechnicalPlan />}
+        {available ? <ViewerBoundary lost={onLost}><Suspense fallback={null}><Scene reduced={reduced} host={host} ready={onReady} lost={onLost} /></Suspense></ViewerBoundary> : fallback}
         {available && !ready && <div className="stage-loading mono" role="status">Loading model</div>}
       </div>
       {available && <>
@@ -99,37 +101,26 @@ function Stage({ reduced }: { reduced: boolean }) {
         <button className="reset" type="button" onClick={resetCamera} title="Reset camera" aria-label="Reset camera"><Icon name="reset" /></button>
       </div>}
     </div>
-    <figcaption className="viewer-toolbar" aria-label="Viewer controls">
-      {available ? <>
-        {macro ? <>
-          <div className="segments" aria-label="Switch view">
-            <button type="button" aria-pressed={isOpen} onClick={() => setOpenSwitch(true)}>Exploded</button>
-            <button type="button" aria-pressed={!isOpen} onClick={() => setOpenSwitch(false)}>Travel</button>
-          </div>
-          {isOpen ? <span className="toolbar-note mono">MX-style linear mechanism</span> : <label className="travel">
-            <span className="mono">{travel.toFixed(1)} mm</span>
-            <input aria-label="Switch travel in millimeters" type="range" min="0" max={spec.switch.travel} step="0.1" value={travel} onChange={event => setTravel(Number(event.currentTarget.value))} />
-            <span className="mono" aria-live="polite">{travel >= spec.switch.actuation ? 'Actuated' : 'Open'}</span>
-          </label>}
-        </> : <>
-          <div className="segments" aria-label="Assembly view">
-            <button type="button" aria-pressed={view === 'assembled' && !layer && !scrollStudy} onClick={() => setView('assembled')}><Icon name="square" />Assembled</button>
-            <button type="button" aria-pressed={view === 'exploded' && !layer && !scrollStudy} onClick={() => setView('exploded')}><Icon name="stack" />Exploded</button>
-          </div>
-          <div className="viewer-tools">
-            <button className="scroll-control" type="button" aria-pressed={scrollStudy} aria-label="Scroll sequence" onClick={() => setScrollStudy(!scrollStudy)}>
-              <Icon name="down" size={13} /> <span>Scroll<span className="scroll-long"> sequence</span></span>
-            </button>
-            <label className="layer-control"><span className="sr-only">Isolate a component</span>
+    <figcaption className={`viewer-toolbar${macro ? ' lab-toolbar' : ''}`} aria-label="Viewer controls">
+      {macro ? <SwitchLabControls kind={kind} available={available} /> : available ? <>
+        <div className="segments" aria-label="Assembly view">
+          <button type="button" aria-pressed={view === 'assembled' && !layer && !scrollStudy} onClick={() => setView('assembled')}><Icon name="square" />Assembled</button>
+          <button type="button" aria-pressed={view === 'exploded' && !layer && !scrollStudy} onClick={() => setView('exploded')}><Icon name="stack" />Exploded</button>
+        </div>
+        <div className="viewer-tools">
+          <button className="scroll-control" type="button" aria-pressed={scrollStudy} aria-label="Scroll sequence" onClick={() => setScrollStudy(!scrollStudy)}>
+            <Icon name="down" size={13} /> <span>Scroll<span className="scroll-long"> sequence</span></span>
+          </button>
+          <label className="layer-control"><span className="sr-only">Isolate a component</span>
             <select value={layer} onChange={event => setLayer(event.currentTarget.value as LayerId | '')}>
               <option value="">All components</option>
               {components.map(([id, data]) => <option value={id} key={id}>{data.name}</option>)}
             </select>
-            </label>
-          </div>
-        </>}
-      </> : <span className="toolbar-note mono">{layer ? layers[layer].detail : macro ? 'Linear switch · 2 mm actuation · 4 mm travel' : '81 keys · 19.05 mm key pitch'}</span>}
+          </label>
+        </div>
+      </> : <span className="toolbar-note mono">{layer ? layers[layer].detail : '81 keys · 19.05 mm key pitch'}</span>}
     </figcaption>
+    {macro && <SwitchLabDetails kind={kind} />}
     {available && layer && <div className="inspection-note">
       <div><span className="mono annotation-index">{partNumber(layer)}</span> <strong>{stageDescription}</strong>
         <p>{keycapFocus ? 'The shallow dish centers the fingertip. The socket underneath fits the switch stem.' : layers[layer].detail}</p></div>
@@ -168,7 +159,9 @@ export function App() {
       <nav aria-label="Main navigation">
         <button type="button" aria-current={view === 'assembled' && !selected && !scrollStudy ? 'page' : undefined} onClick={() => showView('assembled', true)}>Overview</button>
         <button type="button" aria-current={view === 'exploded' || scrollStudy ? 'page' : undefined} onClick={() => showView('exploded', true)}>Assembly</button>
-        <button type="button" aria-current={view === 'switch' ? 'page' : undefined} onClick={() => showView('switch', true)}>Switch</button>
+        <button type="button" aria-label="Switch Lab" aria-current={view === 'switch' ? 'page' : undefined} onClick={() => showView('switch', true)}>
+          <span className="nav-lab-full">Switch Lab</span><span className="nav-lab-short" aria-hidden="true">Lab</span>
+        </button>
       </nav>
       <a className="index-link mono" href="#components">Component index <Icon name="down" size={13} /></a>
     </header>

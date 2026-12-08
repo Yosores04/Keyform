@@ -29,7 +29,7 @@ export const switchProfiles: Record<SwitchKind, SwitchProfile> = {
   },
   clicky: {
     label: 'Clicky', mechanism: 'Two-piece click jacket',
-    description: 'A separate jacket slips down the stem and strikes the housing. That snap creates the click as the switch actuates.',
+    description: 'After the tactile point, a separate jacket snaps down against the stem and produces the click.',
     reference: 'CHERRY MX2A Blue', source: 'https://www.cherry.de/en-us/product/mx2a-blue',
     color: '#4a70b2', travel: 4, actuation: 2.2, actuationForce: 50, pressurePoint: 60,
   },
