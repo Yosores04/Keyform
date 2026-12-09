@@ -5,6 +5,7 @@ import { aliceCase, aliceKeys, aliceOutline, aliceSpacebars } from '../src/model
 import { pointAt } from '../src/model/layout'
 import { spec } from '../src/model/spec'
 import { buildKeyboard, plateShape } from '../src/model/keyboard'
+import { useViewer } from '../src/viewer/store'
 
 test('the Alice model has two splayed, clear key fields and two stabilized spacebars', () => {
   assert.equal(aliceKeys.length, 66)
@@ -69,4 +70,25 @@ test('each Alice spacebar has its own stabilizer and matching plate cutouts', ()
   }
   const wideKeys = aliceKeys.filter(key => key.u >= 2).length
   assert.equal(plateShape('alice').holes.length, 66 + wideKeys * 2)
+})
+
+test('changing boards keeps shared inspection and scrub state and clears unavailable components', () => {
+  const store = useViewer.getState()
+  store.setView('exploded')
+  store.setLayer('rotary-knob')
+  store.setBoard('alice')
+  assert.equal(useViewer.getState().layer, '')
+  assert.equal(useViewer.getState().view, 'exploded')
+  store.setLayer('rotary-encoder')
+  assert.equal(useViewer.getState().layer, '')
+  store.setLayer('keycaps')
+  store.setKeycapFocus(true)
+  store.setBoard('75')
+  assert.equal(useViewer.getState().layer, 'keycaps')
+  assert.equal(useViewer.getState().keycapFocus, true)
+  store.setScrollStudy(true)
+  store.setScrollProgress(0.48)
+  store.setBoard('alice')
+  assert.equal(useViewer.getState().scrollStudy, true)
+  assert.equal(useViewer.getState().scrollProgress, 0.48)
 })

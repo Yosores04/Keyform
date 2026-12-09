@@ -1,28 +1,30 @@
 import { Box3, Group, Mesh, Vector3 } from 'three'
+import { boards, type BoardId } from '../model/boards'
 import { keycap } from '../model/geometry'
 import { buildKeyboard, keycapSocket } from '../model/keyboard'
 import { makeLegends } from '../model/legends'
-import { assembly, keys, layerIds, spec, type LayerId } from '../model/spec'
+import { assembly, spec, type LayerId } from '../model/spec'
 import { addPart, finish } from '../model/switch'
 import { layerHeight } from './motion'
 
-const focusKey = keys.find(key => key.label === 'F')!
 const tinyCasters = new Set(['rotary-encoder', 'stabilizers', 'switch-housings', 'switch-stems', 'switch-springs', 'gaskets'])
 const hiddenDetail = new Set(['case-fasteners', 'gasket-seats', 'isolation-feet', 'controller', 'position-index'])
 const enclosedLayers = new Set<LayerId>(['stabilizers', 'switch-springs', 'acoustic-foam', 'pcb', 'gaskets'])
 
-export function makeKeyboardModel() {
-  const model = buildKeyboard()
+export function makeKeyboardModel(board: BoardId = '75') {
+  const { keys, layers: layerIds } = boards[board]
+  const focusKey = keys.find(key => key.label === 'F')!
+  const model = buildKeyboard(board)
   const layers = Object.fromEntries(layerIds.map((id, index) => [id, model.children[index] as Group])) as Record<LayerId, Group>
   const capLayer = layers.keycaps
-  capLayer.add(makeLegends())
+  capLayer.add(makeLegends(keys))
   const allCaps = [...capLayer.children]
   const closeUp = new Group()
   closeUp.name = 'keycap-inspection'
   const polymer = finish(spec.colors[focusKey.color], 0.53)
   const { x, z, profile, u } = focusKey
-  addPart(closeUp, { name: 'sculpted-cap', geometry: keycap(u, profile), material: polymer, position: [x, 0, z] })
-  addPart(closeUp, { name: 'stem-socket', geometry: keycapSocket(true), material: polymer, position: [x, 1.5, z] })
+  addPart(closeUp, { name: 'sculpted-cap', geometry: keycap(u, profile), material: polymer, position: [x, 0, z] }).rotation.y = focusKey.angle ?? 0
+  addPart(closeUp, { name: 'stem-socket', geometry: keycapSocket(true), material: polymer, position: [x, 1.5, z] }).rotation.y = focusKey.angle ?? 0
   closeUp.add(makeLegends([focusKey]))
   capLayer.add(closeUp)
   closeUp.visible = false

@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { capHeight } from './geometry'
+import { pointAt, type KeyboardKey } from './layout'
 import { keys, spec } from './spec'
 
-export function makeLegends(visibleKeys: typeof keys = keys) {
+export function makeLegends(visibleKeys: readonly KeyboardKey[] = keys) {
   const marked = visibleKeys.filter(key => key.label)
   const columns = Math.min(12, Math.max(1, marked.length))
   const width = marked.length === 1 ? 192 : 96
@@ -38,7 +39,8 @@ export function makeLegends(visibleKeys: typeof keys = keys) {
       const y = capHeight(key.profile, z) + 0.105
       const cellV = 1 - (top + 1 + fraction * (height - 2)) / canvas.height
       for (const side of [0, 1]) {
-        vertices.push(key.x + center + (side - 0.5) * 12.75, y, key.z + z)
+        const point = pointAt(key, center + (side - 0.5) * 12.75, z)
+        vertices.push(point.x, y, point.z)
         uv.push((left + 1 + side * (width - 2)) / canvas.width, cellV)
       }
       if (row > 0) {

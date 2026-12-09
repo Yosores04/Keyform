@@ -4,7 +4,7 @@ import type { LayerId } from '../model/spec'
 import { createFrame, createFramer, layerPreset, presets } from './framing'
 import { AssemblyMotion, ease, motionSettings, unit } from './motion'
 import { disposeModel } from './dispose'
-import type { makeKeyboardModel } from './keyboardModel'
+import { makeKeyboardModel } from './keyboardModel'
 import { QualityGovernor, qualitySettings, type QualityTier } from './quality'
 import { useViewer } from './store'
 import type { makeMacroModel } from './macroModel'
@@ -15,7 +15,7 @@ type Options = {
   invalidate: () => void; ready: () => void; lost: () => void
 }
 
-export function createRuntime({ render, camera, scene, light, floor, keys, stage, invalidate, ready, lost }: Options) {
+export function createRuntime({ render, camera, scene, light, floor, keys: original, stage, invalidate, ready, lost }: Options) {
   const canvas = render.domElement
   const wheelTarget = stage?.closest('figure') ?? canvas
   const motion = new AssemblyMotion(), quality = new QualityGovernor()
@@ -37,6 +37,8 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
   let running = false, interacting = false, scripted = true
   let lastTime = 0, lastWidth = 0, lastHeight = 0, lastProgress = -1, lastMask = ''
   let macro: ReturnType<typeof makeMacroModel> | undefined
+  let alice: ReturnType<typeof makeKeyboardModel> | undefined
+  let keys = original
   let macroActive = false, previousMacro = false
   let exitTime = -1
   let shot = '', shotElapsed = 0, shotDuration: number = motionSettings.cameraDuration, reset = -1
@@ -79,10 +81,23 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     })
   }
 
+  function selectBoard() {
+    if (input.board === 'alice' && !alice) {
+      alice = makeKeyboardModel('alice')
+      alice.model.visible = false
+      scene.add(alice.model)
+    }
+    const next = input.board === 'alice' ? alice! : original
+    if (keys !== next) {
+      keys.model.visible = false
+      keys = next
+    }
+  }
+
   const unsubscribe = useViewer.subscribe(next => {
     const scrollModeChanged = next.scrollStudy !== input.scrollStudy
     if ((next.view !== input.view || scrollModeChanged) && !scripted) shot = ''
-    if (stage && (next.view !== input.view || next.layer !== input.layer || next.keycapFocus !== input.keycapFocus
+    if (stage && (next.view !== input.view || next.board !== input.board || next.layer !== input.layer || next.keycapFocus !== input.keycapFocus
       || next.openSwitch !== input.openSwitch || next.resetCount !== input.resetCount)) {
       stage.dataset.stable = 'false'
       stage.dataset.hotspots = 'false'
@@ -167,7 +182,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     controls.dampingFactor = Math.max(0.08, Math.min(0.97, -Math.expm1(-11 * dt)))
     if (interacting) return controls.update(dt)
 
-    const newShot = macroActive ? 'macro' : input.layer ? input.keycapFocus ? 'one-cap' : input.layer : 'board'
+    const newShot = macroActive ? 'macro' : `${input.board}/${input.keycapFocus ? 'one-cap' : input.layer || 'board'}`
     if (shot !== newShot || reset !== input.resetCount || resized) {
       shot = newShot
       reset = input.resetCount
@@ -253,6 +268,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
     frame(now: number, width: number, height: number, snap: boolean) {
       if (document.hidden || !width || !height) return
       const elapsed = Math.max(0, now - lastTime), dt = elapsed / 1000
+      selectBoard()
       lastTime = now
       const resized = width !== lastWidth || height !== lastHeight
       lastWidth = width; lastHeight = height
@@ -267,7 +283,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
       }
       const progress = macroActive ? motion.progress : motion.step(dt, snap)
       const macroFrame = macroActive ? macro!.step(dt, input.openSwitch, input.travel, snap, input.switchKind) : undefined
-      const mask = `${macroActive}/${input.layer}/${input.keycapFocus}/${quality.tier}`
+      const mask = `${macroActive}/${input.board}/${input.layer}/${input.keycapFocus}/${quality.tier}`
       const modelChanged = mask !== lastMask || progress !== lastProgress || !!macroFrame?.changed
       if (modelChanged) {
         keys.update(progress, input.layer, input.keycapFocus, quality.tier === 'low')
@@ -322,6 +338,7 @@ export function createRuntime({ render, camera, scene, light, floor, keys, stage
       canvas.removeEventListener('lostpointercapture', endOrbit)
       document.removeEventListener('visibilitychange', onVisibility)
       if (macro) { scene.remove(macro.model); disposeModel(macro.model) }
+      if (alice) { scene.remove(alice.model); disposeModel(alice.model) }
     },
   }
 }
