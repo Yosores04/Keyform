@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { layers, type LayerId } from './model/spec'
+import { boardIds, boards, type BoardId } from './model/boards'
+import { layers, spec, type LayerId } from './model/spec'
 import { switchProfiles } from './model/switchProfiles'
 import { TechnicalPlan } from './viewer/TechnicalPlan'
 import { SwitchLabControls, SwitchLabDetails } from './viewer/SwitchLab'
@@ -7,9 +8,21 @@ import { useViewer } from './viewer/store'
 import type { QualityMode } from './viewer/quality'
 
 const Scene = lazy(() => import('./viewer/Scene'))
-const components = Object.entries(layers) as [LayerId, (typeof layers)[LayerId]][]
+const componentOrder = Object.keys(layers) as LayerId[]
 const hotspots: [LayerId, number][] = [['keycaps', -0.46], ['mounting-plate', 0.72], ['pcb', -0.64], ['bottom-case', 0.49]]
-const partNumber = (id: LayerId) => String(components.findIndex(([layer]) => id === layer) + 1).padStart(2, '0')
+const componentLists = {
+  '75': componentOrder,
+  alice: componentOrder.filter(id => boards.alice.layers.includes(id)),
+}
+const partNumber = (board: BoardId, id: LayerId) => String(componentLists[board].indexOf(id) + 1).padStart(2, '0')
+const aliceDetails: Partial<Record<LayerId, string>> = {
+  keycaps: 'Five sculpted rows follow the two angled key fields. Each thumb has its own convex spacebar.',
+  'top-case': 'The aluminium bezel frames both key fields and forms the bridge between them.',
+  stabilizers: 'Each spacebar has its own stabilizer wire, which keeps that bar level under an off-center press.',
+  'mounting-plate': 'The 1.5 mm plate locates 66 switches in cutouts aligned with the two key fields.',
+  pcb: 'One circuit board spans both angled key fields. The switch matrix lets the controller scan keys on either side.',
+}
+const partDetail = (board: BoardId, id: LayerId) => (board === 'alice' ? aliceDetails[id] : undefined) ?? layers[id].detail
 
 function Icon({ name, size = 16 }: { name: 'arrow' | 'down' | 'orbit' | 'reset' | 'stack' | 'square'; size?: number }) {
   const paths = {
@@ -37,11 +50,11 @@ function supportsWebGL() {
   }
 }
 
-class ViewerBoundary extends Component<{ children: ReactNode; lost: () => void }, { failed: boolean }> {
+class ViewerBoundary extends Component<{ children: ReactNode; fallback: ReactNode; lost: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch() { this.props.lost() }
-  render() { return this.state.failed ? <TechnicalPlan /> : this.props.children }
+  render() { return this.state.failed ? this.props.fallback : this.props.children }
 }
 
 function AssemblyScrubber() {
@@ -57,6 +70,8 @@ function Stage({ reduced }: { reduced: boolean }) {
   const [available, setAvailable] = useState(supportsWebGL)
   const [ready, setReady] = useState(false)
   const view = useViewer(state => state.view)
+  const board = useViewer(state => state.board)
+  const model = boards[board]
   const layer = useViewer(state => state.layer)
   const kind = useViewer(state => state.switchKind)
   const scrollStudy = useViewer(state => state.scrollStudy)
@@ -71,12 +86,12 @@ function Stage({ reduced }: { reduced: boolean }) {
     setAvailable(false)
   }, [])
   const macro = view === 'switch'
-  const fallback = macro ? <p className="stage-loading mono">WebGL unavailable · Switch specifications below</p> : <TechnicalPlan />
-  const stageDescription = layer ? keycapFocus ? 'F key · Home row' : layers[layer].name : macro ? `${switchProfiles[kind].label} switch` : 'KEYFORM 75'
+  const fallback = macro ? <p className="stage-loading mono">WebGL unavailable · Switch specifications below</p> : <TechnicalPlan board={board} />
+  const stageDescription = layer ? keycapFocus ? 'F key · Home row' : layers[layer].name : macro ? `${switchProfiles[kind].label} switch` : model.name
   return <figure id="viewer" className="viewer" aria-label="KEYFORM model viewer">
     <div className="stage" ref={host} aria-busy={available && !ready}>
       <div className="stage-top">
-        <span className="mono stage-label"><span className="stage-dot" />{stageDescription}</span>
+        <span className="mono stage-label" aria-live="polite"><span className="stage-dot" />{stageDescription}</span>
         {available ? <label className="quality-control mono"><span>Quality</span>
           <select value={quality} aria-label="Rendering quality" onChange={event => setQuality(event.currentTarget.value as QualityMode)}>
             <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
@@ -84,7 +99,7 @@ function Stage({ reduced }: { reduced: boolean }) {
         </label> : <span className="mono stage-mode">{macro ? 'Switch Lab' : 'Technical drawing'}</span>}
       </div>
       <div className="canvas-wrap" data-ready={available && ready}>
-        {available ? <ViewerBoundary lost={onLost}><Suspense fallback={null}><Scene reduced={reduced} host={host} ready={onReady} lost={onLost} /></Suspense></ViewerBoundary> : fallback}
+        {available ? <ViewerBoundary lost={onLost} fallback={fallback}><Suspense fallback={null}><Scene reduced={reduced} host={host} ready={onReady} lost={onLost} /></Suspense></ViewerBoundary> : fallback}
         {available && !ready && <div className="stage-loading mono" role="status">Loading model</div>}
       </div>
       {available && <>
@@ -92,7 +107,7 @@ function Stage({ reduced }: { reduced: boolean }) {
         <span className="macro-error mono" role="status">Switch view unavailable</span>
         <div className="hotspots" aria-label="Component hotspots">
           {hotspots.map(([id, side]) => <button className="hotspot mono" key={id} type="button" data-anchor={id} data-side={side}
-            aria-label={`Inspect ${layers[id].name}`} title={layers[id].name} onClick={() => setLayer(id)}>{partNumber(id)}</button>)}
+            aria-label={`Inspect ${layers[id].name}`} title={layers[id].name} onClick={() => setLayer(id)}>{partNumber(board, id)}</button>)}
         </div>
         {scrollStudy && <div className="scroll-progress" aria-hidden="true"><i /></div>}
       </>}
@@ -114,16 +129,16 @@ function Stage({ reduced }: { reduced: boolean }) {
           <label className="layer-control"><span className="sr-only">Isolate a component</span>
             <select value={layer} onChange={event => setLayer(event.currentTarget.value as LayerId | '')}>
               <option value="">All components</option>
-              {components.map(([id, data]) => <option value={id} key={id}>{data.name}</option>)}
+              {componentLists[board].map(id => <option value={id} key={id}>{layers[id].name}</option>)}
             </select>
           </label>
         </div>
-      </> : <span className="toolbar-note mono">{layer ? layers[layer].detail : '81 keys · 19.05 mm key pitch'}</span>}
+      </> : <span className="toolbar-note mono">{layer ? partDetail(board, layer) : `${model.keys.length} keys · ${spec.pitch} mm key pitch`}</span>}
     </figcaption>
     {macro && <SwitchLabDetails kind={kind} />}
     {available && layer && <div className="inspection-note">
-      <div><span className="mono annotation-index">{partNumber(layer)}</span> <strong>{stageDescription}</strong>
-        <p>{keycapFocus ? 'The shallow dish centers the fingertip. The socket underneath fits the switch stem.' : layers[layer].detail}</p></div>
+      <div><span className="mono annotation-index">{partNumber(board, layer)}</span> <strong>{stageDescription}</strong>
+        <p>{keycapFocus ? 'The shallow dish centers the fingertip. The socket underneath fits the switch stem.' : partDetail(board, layer)}</p></div>
       <div className="inspection-actions">
         {layer === 'keycaps' && <button type="button" className="text-action" onClick={() => setKeycapFocus(!keycapFocus)}>{keycapFocus ? 'All keycaps' : 'Inspect F key'}</button>}
         <button type="button" className="text-action" onClick={() => setLayer('')}>Return to assembly</button>
@@ -134,6 +149,8 @@ function Stage({ reduced }: { reduced: boolean }) {
 
 export function App() {
   const view = useViewer(state => state.view)
+  const board = useViewer(state => state.board)
+  const model = boards[board]
   const selected = useViewer(state => state.layer)
   const scrollStudy = useViewer(state => state.scrollStudy)
   const inLab = view === 'switch'
@@ -178,9 +195,18 @@ export function App() {
           </> : <>
             <p className="eyebrow mono"><span />A study in mechanical design</p>
             <h1 id="intro-title"><span>The anatomy</span><span>of a <em>keystroke.</em></span></h1>
-            <p className="intro-description">A mechanical keyboard in three dimensions. Take the KEYFORM 75 apart to see what happens beneath your fingertips.</p>
+            <p className="intro-description">{board === 'alice'
+              ? 'Two key clusters angle outward by 12°. Take the KEYFORM Alice apart to see how one chassis and PCB support both halves.'
+              : 'A mechanical keyboard in three dimensions. Take the KEYFORM 75 apart to see what happens beneath your fingertips.'}</p>
+            <div className="board-picker" role="group" aria-label="Keyboard model">
+              <span className="mono" aria-hidden="true">Layout</span>
+              <div className="segments">
+                {boardIds.map(id => <button key={id} type="button" aria-pressed={board === id}
+                  onClick={() => useViewer.getState().setBoard(id)}>{boards[id].label}</button>)}
+              </div>
+            </div>
             <button className="primary" type="button" onClick={() => showView('exploded', true)}>Explore the assembly <Icon name="arrow" size={18} /></button>
-            <dl className="model-reference mono"><div><dt>Model</dt><dd>KF–75</dd></div><div><dt>Finish</dt><dd>Blush / Charcoal</dd></div></dl>
+            <dl className="model-reference mono"><div><dt>Model</dt><dd>{model.code}</dd></div><div><dt>Finish</dt><dd>{model.finish}</dd></div></dl>
           </>}
         </div>
         <Stage reduced={reduced} />
@@ -188,10 +214,10 @@ export function App() {
 
       {!inLab && <>
         <dl className="spec-strip" aria-label="Keyboard specifications">
-          <div><dt className="mono">Form factor</dt><dd>75<span>%</span></dd></div>
-          <div><dt className="mono">Switches</dt><dd>81 <span>+ rotary dial</span></dd></div>
+          <div><dt className="mono">Form factor</dt><dd>{board === '75' ? <>75<span>%</span></> : model.form}</dd></div>
+          <div><dt className="mono">Switches</dt><dd>{model.keys.length}{board === '75' && <> <span>+ rotary dial</span></>}</dd></div>
           <div><dt className="mono">Mount</dt><dd>Gasket</dd></div>
-          <div><dt className="mono">Chassis</dt><dd>329 × 137 <span>mm</span></dd></div>
+          <div><dt className="mono">Chassis</dt><dd>{Math.round(model.width)} × {Math.round(model.depth)} <span>mm</span></dd></div>
         </dl>
 
         <section className="component-section" id="components" aria-labelledby="components-title">
@@ -200,9 +226,9 @@ export function App() {
             <p>Select a part to isolate it in the 3D viewer.</p>
           </div>
           <ul className="component-list">
-            {components.map(([id, part]) => <li key={id}>
+            {componentLists[board].map(id => <li key={id}>
               <button onClick={() => isolate(id)} type="button" aria-pressed={selected === id}>
-                <span className="mono component-number">{partNumber(id)}</span><span className="component-name">{part.name}</span><span className="component-detail">{part.detail}</span><Icon name="arrow" />
+                <span className="mono component-number">{partNumber(board, id)}</span><span className="component-name">{layers[id].name}</span><span className="component-detail">{partDetail(board, id)}</span><Icon name="arrow" />
               </button>
             </li>)}
           </ul>
