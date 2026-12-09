@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Box3, InstancedMesh, Matrix4, Raycaster, Vector3 } from 'three'
-import { aliceCase, aliceKeys, aliceOutline, aliceSpacebars } from '../src/model/alice'
+import { aliceCase, aliceField, aliceHalfPoint, aliceKeys, aliceOutline, aliceSpacebars } from '../src/model/alice'
 import { pointAt } from '../src/model/layout'
 import { spec } from '../src/model/spec'
 import { buildKeyboard, plateShape } from '../src/model/keyboard'
@@ -70,6 +70,35 @@ test('each Alice spacebar has its own stabilizer and matching plate cutouts', ()
   }
   const wideKeys = aliceKeys.filter(key => key.u >= 2).length
   assert.equal(plateShape('alice').holes.length, 66 + wideKeys * 2)
+})
+
+test('the Alice bezel follows the key fields and leaves clearance for every cap', () => {
+  const model = buildKeyboard('alice')
+  model.updateMatrixWorld(true)
+  const bezel = model.getObjectByName('machined-bezel')!
+  const inspect = (x: number, z: number) => new Raycaster(new Vector3(x, 30, z), new Vector3(0, -1, 0)).intersectObject(bezel)
+  for (const key of aliceKeys) for (const edge of [-1, 1]) for (const side of [-1, 1]) {
+    const { x, z } = pointAt(key, side * (key.u * spec.pitch - spec.cap.gap) / 2, edge * spec.cap.depth / 2)
+    assert.equal(inspect(x, z).length, 0, key.id)
+  }
+  const spare = aliceHalfPoint('right', aliceField.right - spec.pitch * 0.3, -2 * spec.pitch)
+  assert.ok(inspect(spare.x, spare.z).length > 0, 'unused end of the top row is covered by the bezel')
+})
+
+test('Alice gasket seats overlap their supporting lower case wall', () => {
+  const model = buildKeyboard('alice')
+  model.updateMatrixWorld(true)
+  const wall = model.getObjectByName('case-walls')!
+  const seats = model.getObjectByName('gasket-seats') as InstancedMesh
+  const matrix = new Matrix4()
+  for (let index = 0; index < seats.count; index++) {
+    seats.getMatrixAt(index, matrix)
+    const direction = index % 2 === 0 ? -1 : 1
+    const edge = new Vector3(0, 0, 3.6 * direction).applyMatrix4(matrix).applyMatrix4(seats.matrixWorld)
+    const ray = new Raycaster(new Vector3(edge.x, 15, edge.z), new Vector3(0, -1, 0))
+    assert.ok(ray.intersectObject(seats).some(hit => hit.instanceId === index), 'seat reaches the wall')
+    assert.ok(ray.intersectObject(wall).some(hit => hit.point.y > edge.y), 'wall reaches above the seat base')
+  }
 })
 
 test('changing boards keeps shared inspection and scrub state and clears unavailable components', () => {

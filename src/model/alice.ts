@@ -68,6 +68,26 @@ export function aliceHalfPoint(half: AliceHalf, x: number, z: number) {
   return { x: point.x - centerX, z: point.z - centerZ, angle: origin.angle }
 }
 
+export function aliceWindow(half: AliceHalf): PlanPoint[] {
+  const rows = half === 'left' ? leftRows : rightRows
+  const clearance = 1.26
+  const start = half === 'left' ? -aliceField.left : 0
+  const left = start - clearance
+  const right = rows.map(row => start + row.reduce((units, [, u = 1]) => units + u, 0) * spec.pitch + clearance)
+  const back = -aliceField.halfDepth - 1.18, front = aliceField.halfDepth + 1.18
+  const window: PlanPoint[] = [[left, back], [right[0], back]]
+  for (let row = 1; row < right.length; row++) {
+    if (right[row] === right[row - 1]) continue
+    const seam = row * spec.pitch - aliceField.halfDepth
+    window.push([right[row - 1], seam], [right[row], seam])
+  }
+  window.push([right[right.length - 1], front], [left, front])
+  return window.map(([x, z]) => {
+    const point = aliceHalfPoint(half, x, z)
+    return [point.x, point.z]
+  })
+}
+
 export const aliceKeys = aliceHalves.flatMap(half => {
   const rows = half === 'left' ? leftRows : rightRows
   return rows.flatMap((row, index) => {

@@ -1,4 +1,4 @@
-import { aliceCase, aliceField, aliceHalfPoint, aliceHalves, aliceOutline } from '../model/alice'
+import { aliceCase, aliceHalves, aliceOutline, aliceWindow } from '../model/alice'
 import { boards, type BoardId } from '../model/boards'
 import { encoder, spec } from '../model/spec'
 
@@ -12,13 +12,7 @@ export function TechnicalPlan({ board }: { board: BoardId }) {
       <g fill="none" stroke="currentColor" strokeLinejoin="round">
         {board === 'alice' ? <>
           <polygon points={aliceOutline(aliceCase.padding).map(point => point.join(',')).join(' ')} strokeWidth="0.8" />
-          {aliceHalves.map(half => {
-            const size = aliceField[half]
-            const field = aliceHalfPoint(half, (half === 'left' ? -1 : 1) * size / 2, 0)
-            return <rect key={half} x={-size / 2 - 1.21} y={-aliceField.halfDepth - 1.175} width={size + 2.42}
-              height={aliceField.halfDepth * 2 + 2.35} rx="2.1" strokeWidth="0.45"
-              transform={`translate(${field.x} ${field.z}) rotate(${-field.angle * 180 / Math.PI})`} />
-          })}
+          {aliceHalves.map(half => <polygon key={half} points={aliceWindow(half).map(point => point.join(',')).join(' ')} strokeWidth="0.45" />)}
         </> : <>
           <rect x={x} y={y} width={width} height={depth} rx={spec.case.radius} strokeWidth="0.8" />
           <rect x="-156.45" y="-60.45" width="312.9" height="120.9" rx="2" strokeWidth="0.45" />

@@ -1,9 +1,9 @@
 import { Path, Shape, Vector2 } from 'three'
-import { aliceCase, aliceField, aliceHalfPoint, aliceHalves, aliceOutline } from './alice'
-import { extrude, opening } from './geometry'
+import { aliceCase, aliceField, aliceHalfPoint, aliceHalves, aliceOutline, aliceWindow } from './alice'
+import { extrude } from './geometry'
 
-function traceOutline(path: Path, extra: number, radius: number, reversed = false) {
-  const points = aliceOutline(extra).map(([x, z]) => new Vector2(x, -z))
+function traceOutline(path: Path, outline: [number, number][], radius: number, reversed = false) {
+  const points = outline.map(([x, z]) => new Vector2(x, -z))
   if (reversed) points.reverse()
   points.forEach((point, index) => {
     const previous = points[(index + points.length - 1) % points.length]
@@ -19,26 +19,26 @@ function traceOutline(path: Path, extra: number, radius: number, reversed = fals
 
 export function alicePanel(extra: number, radius = 3) {
   const shape = new Shape()
-  traceOutline(shape, extra, radius)
+  traceOutline(shape, aliceOutline(extra), radius)
   return shape
 }
 
 export function alicePocket(extra: number, height: number, bevel: number) {
   const shape = alicePanel(extra, 5)
   const cavity = new Path()
-  traceOutline(cavity, 10.55, 3.2, true)
+  traceOutline(cavity, aliceOutline(10.55), 3.2, true)
   shape.holes.push(cavity)
   return extrude(shape, height, bevel)
 }
 
 export function aliceBezel(height: number) {
-  const lip = alicePanel(aliceCase.padding - 0.58, 5)
+  const lip = alicePanel(aliceCase.padding - 0.32, 5)
   for (const half of aliceHalves) {
-    const sign = half === 'left' ? -1 : 1
-    const { x, z, angle } = aliceHalfPoint(half, sign * aliceField[half] / 2, 0)
-    opening(lip, x, z, aliceField[half] + 2.42, aliceField.halfDepth * 2 + 2.35, 2.1, 5, angle)
+    const cutout = new Path()
+    traceOutline(cutout, aliceWindow(half), 0.38, true)
+    lip.holes.push(cutout)
   }
-  return extrude(lip, height, 0.58)
+  return extrude(lip, height, 0.24)
 }
 
 function wingLocations(fractions: number[], offset: number) {
