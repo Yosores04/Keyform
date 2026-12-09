@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { spec } from './spec'
+import { pointAt } from './layout'
 
 type Point = [number, number]
 
@@ -18,8 +19,12 @@ export function panelShape(width: number, depth: number, radius = 0, segments = 
   return new T.Shape(outline(width, depth, radius, segments).map(([x, z]) => new T.Vector2(x, -z)))
 }
 
-export function opening(shape: T.Shape, x: number, z: number, width: number, depth: number, radius = 0, segments = 6) {
-  shape.holes.push(new T.Path(outline(width, depth, radius, segments).reverse().map(([px, pz]) => new T.Vector2(x + px, -z - pz))))
+export function opening(shape: T.Shape, x: number, z: number, width: number, depth: number, radius = 0, segments = 6, angle = 0) {
+  const points = outline(width, depth, radius, segments).reverse().map(([px, pz]) => {
+    const point = pointAt({ x, z, angle }, px, pz)
+    return new T.Vector2(point.x, -point.z)
+  })
+  shape.holes.push(new T.Path(points))
 }
 
 export function drilled(shape: T.Shape, x: number, z: number, radius: number) {
@@ -130,11 +135,11 @@ export function capHeight(profile: number, z: number, spacebar = false) {
   return height + z * slope + (spacebar ? 0.34 * (1 - curve) : spec.cap.dish * (curve - 1))
 }
 
-export function keycap(u: number, profile: number, detail = true) {
+export function keycap(u: number, profile: number, detail = true, spacebar = u >= 6) {
   const width = u * spec.pitch - spec.cap.gap
   const depth = spec.cap.depth
   const { inset } = spec.profiles[profile]
-  const surface = (z: number) => capHeight(profile, z, u >= 6)
+  const surface = (z: number) => capHeight(profile, z, spacebar)
   const loop = (w: number, d: number, r: number, fn: (z: number) => number) => outline(w, d, r, detail ? 6 : 4).map(([x, z]) => [x, fn(z), z])
   const crown = (detail ? [1, 0.91, 0.73, 0.52, 0.28, 0.13] : [1, 0.87, 0.61, 0.31, 0.13]).map(scale =>
     loop((width - 2 * inset) * scale, (depth - 2 * inset) * scale, 1.7 * scale, surface),

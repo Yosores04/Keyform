@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Box3, InstancedMesh, Matrix4, Raycaster, Vector3 } from 'three'
 import { aliceCase, aliceKeys, aliceOutline, aliceSpacebars } from '../src/model/alice'
 import { pointAt } from '../src/model/layout'
 import { spec } from '../src/model/spec'
+import { buildKeyboard, plateShape } from '../src/model/keyboard'
 
 test('the Alice model has two splayed, clear key fields and two stabilized spacebars', () => {
   assert.equal(aliceKeys.length, 66)
@@ -27,4 +29,44 @@ test('the Alice outline is centered and uses a recessed front bridge', () => {
   assert.ok(close(aliceCase.width, Math.max(...xs) - Math.min(...xs)))
   assert.ok(close(aliceCase.depth, Math.max(...zs) - Math.min(...zs)))
   assert.ok(outline[6][1] < outline[5][1] && outline[6][1] < outline[7][1])
+})
+
+test('the Alice assembly has its own case and shares transforms between the switches and their bores', () => {
+  const model = buildKeyboard('alice')
+  model.updateMatrixWorld(true)
+  assert.equal(model.name, 'keyform-alice')
+  assert.equal(model.children.length, 11)
+  assert.equal(model.getObjectByName('rotary-knob'), undefined)
+  const housing = model.getObjectByName('lower-switch-shells') as InstancedMesh
+  assert.equal(housing.count, 66)
+  const matrix = new Matrix4()
+  const key = aliceKeys[0]
+  housing.getMatrixAt(0, matrix)
+  const position = new Vector3().setFromMatrixPosition(matrix)
+  assert.ok(Math.abs(position.x - key.x) < 0.001 && Math.abs(position.z - key.z) < 0.001)
+  assert.ok(matrix.elements[2] > 0.2)
+
+  const plate = model.getObjectByName('switch-plate-cutouts')!
+  const pcb = model.getObjectByName('solder-masked-fr4')!
+  const plateRay = (x: number, z: number) => new Raycaster(new Vector3(x, 22, z), new Vector3(0, -1, 0))
+  for (const key of aliceKeys) {
+    assert.equal(plateRay(key.x, key.z).intersectObject(plate).length, 0, key.id)
+    const pad = pointAt(key, -3.81, -2.1)
+    assert.equal(plateRay(pad.x, pad.z).intersectObject(pcb).length, 0, key.id)
+  }
+  const corner = pointAt(key, 6.75, 6.75)
+  assert.equal(plateRay(corner.x, corner.z).intersectObject(plate).length, 0)
+  const outside = pointAt(key, 7.5, 6.75)
+  assert.ok(plateRay(outside.x, outside.z).intersectObject(plate).length > 0)
+  assert.ok(new Box3().setFromObject(model).getSize(new Vector3()).x > 340)
+})
+
+test('each Alice spacebar has its own stabilizer and matching plate cutouts', () => {
+  const model = buildKeyboard('alice')
+  for (const key of aliceSpacebars) {
+    const wire = model.getObjectByName(`formed-wire-${key.id}`)!
+    assert.equal(wire.rotation.y, key.angle)
+  }
+  const wideKeys = aliceKeys.filter(key => key.u >= 2).length
+  assert.equal(plateShape('alice').holes.length, 66 + wideKeys * 2)
 })
